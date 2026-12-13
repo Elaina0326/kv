@@ -4,3 +4,9 @@ data/
 tmp_test/
 *.wal
 *.log
+
+
+reports/
+compile_commands.json
+
+

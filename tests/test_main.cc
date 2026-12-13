@@ -73,4 +73,8 @@ namespace testing
 
 } 
 
-int main() { return testing::RunAll(); }
+int main()
+{
+    std::setvbuf(stdout, nullptr, _IOLBF, 0);
+    return testing::RunAll();
+}

@@ -60,6 +60,8 @@ target_compile_options(raftkv-cli PRIVATE -Wall -Wextra -Wno-unused-parameter)
 add_executable(raftkv-tests
     tests/test_main.cc
     tests/test_codec.cc
+    tests/test_wal.cc
+    tests/test_raft.cc
 )
 target_include_directories(raftkv-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
 target_link_libraries(raftkv-tests PRIVATE raftkv_core)
