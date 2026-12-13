@@ -188,13 +188,13 @@ raftkv-cli --addrs a,b,c [--timeout ms] <命令>
 | # | 注入 | 期望 | 结果 |
 | --- | --- | --- | --- |
 | F1 | 三节点正常启动 | 恰好 1 个 leader | ✅ |
-| F2 | `kill -9` leader | 5s 内选出新 leader，term 增大 | ✅ 1s 内，term 1→2 |
+| F2 | `kill -9` leader | 5s 内选出新 leader，term 增大 | ✅ 483 ms，term 1→2 |
 | F3 | 少一个副本时写入 / 读旧数据 | 写成功（2/3），旧 key 可读 | ✅ |
-| F4 | 重启旧 leader | 8s 内追平 applied | ✅ |
+| F4 | 重启旧 leader | 8s 内追平 applied | ✅ 128 ms |
 | F5 | 再杀一个 follower | 仍可写（2/3） | ✅ |
 | F6 | 只剩 1 个节点 | 写入必须失败 | ✅ `TIMEOUT` |
-| F7 | WAL 尾部截掉 3 字节 | 能启动、重新加入、追平 | ✅ |
-| F8 | WAL 中段翻一个字节 | 拒绝启动，不截断文件 | ✅ exit 1 |
+| F7 | WAL 尾部截掉 3 字节 | 能启动、重新加入、追平 | ✅ applied 25/25 |
+| F8 | WAL 中段翻一个字节 | 拒绝启动，不截断文件 | ✅ exit 1，文件未变 |
 
 ### 性能
 
@@ -202,10 +202,10 @@ raftkv-cli --addrs a,b,c [--timeout ms] <命令>
 
 | 场景 | 吞吐 | p50 | p90 | p99 | max |
 | --- | --- | --- | --- | --- | --- |
-| 纯写（每写一轮 Raft 复制） | 6882 ops/s | 1.10 ms | 1.58 ms | 2.08 ms | 22.20 ms |
-| 纯读（ReadIndex + 本地读） | 9208 ops/s | 0.84 ms | 1.11 ms | 1.39 ms | 22.23 ms |
-| 读写 50/50 | 8035 ops/s | 0.96 ms | 1.29 ms | 1.69 ms | 22.13 ms |
-| 单客户端串行写（并发 1） | 1835 ops/s | 0.52 ms | 0.63 ms | 0.77 ms | 21.21 ms |
+| 纯写（每写一轮 Raft 复制） | 6897 ops/s | 1.10 ms | 1.58 ms | 2.11 ms | 22.38 ms |
+| 纯读（ReadIndex + 本地读） | 9253 ops/s | 0.83 ms | 1.11 ms | 1.42 ms | 21.89 ms |
+| 读写 50/50 | 8162 ops/s | 0.94 ms | 1.27 ms | 1.65 ms | 22.20 ms |
+| 单客户端串行写（并发 1） | 1782 ops/s | 0.54 ms | 0.65 ms | 0.78 ms | 21.44 ms |
 
 ## 测试
 
@@ -221,7 +221,8 @@ ctest --test-dir build        # 同上，走 CTest
 | `test_raft.cc` | 单节点读写+重启；三节点复制→杀 leader→切主→追日志；两节点多数派 |
 | `test_framework.h` | 迷你测试框架（`TEST_CASE` / `EXPECT_EQ` / `ASSERT_TRUE`） |
 
-14 个用例（7 codec + 4 wal + 3 raft），跑完约 5s。消毒剂：
+14 个用例（7 codec + 4 wal + 3 raft），跑完约 5s。ASan+UBSan 与 TSan 下各跑通一遍，无报告。
+消毒剂：
 
 ```bash
 cmake -S . -B build-asan -DRAFTKV_SANITIZE=ON && cmake --build build-asan -j && ./build-asan/raftkv-tests

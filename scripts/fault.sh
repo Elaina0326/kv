@@ -1,3 +1,5 @@
+#!/usr/bin/env bash
+[ -n "${BASH_VERSION:-}" ] || exec bash "$0" "$@"
 
 # Raft 故障注入验证：起真集群、真杀进程、真改 WAL 文件，每一步都断言结果。
 

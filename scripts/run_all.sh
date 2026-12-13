@@ -1,3 +1,5 @@
+#!/usr/bin/env bash
+[ -n "${BASH_VERSION:-}" ] || exec bash "$0" "$@"
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -110,7 +112,7 @@ bench_stage() {
   echo "临时集群就绪：$BENCH_ADDRS（数据目录 $CLUSTER_DIR）"
   local rc=0
   ADDRS="$BENCH_ADDRS" BUILD_DIR="$BUILD" REPORT_DIR="$REPORT_DIR" \
-    "$ROOT/scripts/bench.sh" || rc=$?
+    bash "$ROOT/scripts/bench.sh" || rc=$?
   for pid in "${CLUSTER_PIDS[@]:-}"; do
     [ -n "${pid:-}" ] && kill -9 "$pid" 2>/dev/null
   done
@@ -172,7 +174,7 @@ else
 fi
 
 [ "$RUN_FAULT" -eq 1 ] && run_stage "故障注入（F1~F8）" \
-  env REPORT_DIR="$REPORT_DIR" "$ROOT/scripts/fault.sh"
+  env REPORT_DIR="$REPORT_DIR" bash "$ROOT/scripts/fault.sh"
 
 [ "$RUN_BENCH" -eq 1 ] && run_stage "压测（4 组场景，临时集群）" bench_stage
 
